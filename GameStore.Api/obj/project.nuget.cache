@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "Nd7INdRpr84=",
+  "success": true,
+  "projectFilePath": "c:\\Users\\Ouzinem\\OneDrive\\Documents\\projects2026\\course26\\GameStore\\GameStore.Api\\GameStore.Api.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Ouzinem\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.0\\microsoft.aspnetcore.openapi.10.0.0.nupkg.sha512",
+    "C:\\Users\\Ouzinem\\.nuget\\packages\\microsoft.openapi\\2.0.0\\microsoft.openapi.2.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}
