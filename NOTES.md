@@ -2,14 +2,243 @@
 
 ## Table des matières
 
-1. [Comprendre Program.cs](#comprendre-programcs)
-2. [Architecture en couches](#architecture-en-couches)
-3. [Models vs DTOs](#models-vs-dtos)
-4. [Endpoints et HTTP Methods](#endpoints-et-http-methods)
-5. [Codes de statut HTTP](#codes-de-statut-http)
-6. [Validation des données](#validation-des-données)
-7. [Gestion des erreurs](#gestion-des-erreurs)
-8. [Bonnes pratiques de nommage](#bonnes-pratiques-de-nommage)
+1. [Choix technologiques du projet](#choix-technologiques-du-projet)
+2. [Minimal API vs Controllers](#minimal-api-vs-controllers)
+3. [Comprendre Program.cs](#comprendre-programcs)
+4. [Architecture en couches](#architecture-en-couches)
+5. [Models vs DTOs](#models-vs-dtos)
+6. [Endpoints et HTTP Methods](#endpoints-et-http-methods)
+7. [Codes de statut HTTP](#codes-de-statut-http)
+8. [Validation des données](#validation-des-données)
+9. [Gestion des erreurs](#gestion-des-erreurs)
+10. [Bonnes pratiques de nommage](#bonnes-pratiques-de-nommage)
+
+---
+
+## Choix technologiques du projet
+
+### Stack technique retenue
+
+| Composant | Technologie | Pourquoi |
+|-----------|-------------|----------|
+| **Base de données** | SQLite | Léger, sans serveur, parfait pour le développement et les petits projets |
+| **ORM** | Entity Framework Core | Standard .NET, support excellent de SQLite, migrations automatiques |
+| **Logging** | Serilog | Plus puissant que le logging par défaut, structure les logs en JSON |
+| **API Testing** | REST Client (VS Code) | Fichiers `.http` versionnés avec le code, pas besoin de Postman |
+| **API Style** | Minimal APIs | Moderne, performant, moins de code boilerplate |
+
+### Pourquoi SQLite ?
+
+**Avantages** :
+- ✅ **Sans serveur** : Pas besoin d'installer SQL Server ou PostgreSQL
+- ✅ **Fichier unique** : La DB est un seul fichier `.db`
+- ✅ **Portable** : Fonctionne sur Windows, Linux, Mac
+- ✅ **Parfait pour apprendre** : Simple à configurer
+- ✅ **Production-ready** : Utilisé par des millions d'apps (navigateurs, mobile)
+
+**Quand ne PAS utiliser SQLite** :
+- ❌ Beaucoup d'écritures simultanées (> 100 req/s)
+- ❌ Base > 1 TB
+- ❌ Multi-serveurs (pas de mode client-serveur)
+
+### Pourquoi Serilog ?
+
+**Avantages vs logging standard** :
+```csharp
+// Logging standard
+logger.LogInformation("User {UserId} purchased {ProductName}", userId, productName);
+
+// Serilog (même syntaxe mais plus puissant)
+Log.Information("User {UserId} purchased {ProductName}", userId, productName);
+// Résultat JSON structuré :
+// { "UserId": 123, "ProductName": "Zelda", "Timestamp": "..." }
+```
+
+- ✅ **Logs structurés** : Facile à rechercher/filtrer
+- ✅ **Sinks multiples** : Fichier, console, Elasticsearch, etc.
+- ✅ **Enrichissement** : Ajoute automatiquement contexte (machine, thread, etc.)
+- ✅ **Performance** : Asynchrone par défaut
+
+### Pourquoi REST Client ?
+
+**Fichier `.http` vs Postman** :
+
+```http
+### Get all games
+GET https://localhost:5001/games
+
+### Get game by ID
+GET https://localhost:5001/games/1
+
+### Create new game
+POST https://localhost:5001/games
+Content-Type: application/json
+
+{
+  "name": "Zelda",
+  "genre": "Adventure",
+  "price": 59.99
+}
+```
+
+**Avantages** :
+- ✅ **Versionné avec Git** : Pas de collection Postman à partager séparément
+- ✅ **Simple** : Fichier texte, pas d'app lourde
+- ✅ **Intégré VS Code** : Extension REST Client
+- ✅ **Collaboration** : Toute l'équipe a les mêmes requêtes
+
+---
+
+## Minimal API vs Controllers
+
+### Les 3 approches pour créer des APIs en .NET
+
+#### 1️⃣ Minimal APIs (Ce qu'on utilise)
+
+**Exemple** :
+```csharp
+// Dans Program.cs
+app.MapGet("/games", () => games);
+app.MapPost("/games", (CreateGameDto dto) => { /* ... */ });
+```
+
+**Avantages** :
+- ✅ **Moins de code** : Pas de classes Controller
+- ✅ **Performance** : Moins d'overhead (~30% plus rapide)
+- ✅ **Moderne** : Standard depuis .NET 6
+- ✅ **Idéal pour microservices** : APIs simples et rapides
+- ✅ **Apprentissage** : On voit directement ce qui se passe
+
+**Inconvénients** :
+- ❌ Moins de structure pour **gros projets** (100+ endpoints)
+- ❌ Pas de support natif pour certaines fonctionnalités avancées (filters complexes)
+
+**Quand l'utiliser** :
+- ✅ Nouveaux projets (.NET 6+)
+- ✅ APIs simples à moyennes (< 50 endpoints)
+- ✅ Microservices
+- ✅ Apprentissage
+
+---
+
+#### 2️⃣ Controllers (MVC/Web API traditionnel)
+
+**Exemple** :
+```csharp
+[ApiController]
+[Route("api/[controller]")]
+public class GamesController : ControllerBase
+{
+    [HttpGet]
+    public IActionResult GetAll()
+    {
+        return Ok(games);
+    }
+
+    [HttpPost]
+    public IActionResult Create([FromBody] CreateGameDto dto)
+    {
+        // ...
+        return Created($"/games/{game.Id}", game);
+    }
+}
+```
+
+**Avantages** :
+- ✅ **Structure claire** : Tous les endpoints d'une ressource dans une classe
+- ✅ **Attributs puissants** : `[Authorize]`, `[ValidateAntiForgeryToken]`, etc.
+- ✅ **Conventions** : Routing automatique, model binding
+- ✅ **Filters** : Action filters, authorization filters
+- ✅ **Gros projets** : Meilleure organisation pour 100+ endpoints
+
+**Inconvénients** :
+- ❌ **Plus de code** : Boilerplate (attributs, héritage)
+- ❌ **Performance** : Légèrement plus lent (reflection)
+- ❌ **Complexité** : Plus de concepts à apprendre
+
+**Quand l'utiliser** :
+- ✅ Gros projets (> 50 endpoints)
+- ✅ Équipes habituées à MVC
+- ✅ Besoin de filters complexes
+- ✅ Migration d'un ancien projet
+
+---
+
+#### 3️⃣ Endpoints avec Carter (Librairie tierce)
+
+**Exemple** :
+```csharp
+public class GamesModule : ICarterModule
+{
+    public void AddRoutes(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/games", () => games);
+        app.MapPost("/games", (CreateGameDto dto) => { /* ... */ });
+    }
+}
+```
+
+**Avantages** :
+- ✅ Organisation en modules (comme Controllers)
+- ✅ Performance des Minimal APIs
+- ✅ Moins de boilerplate que Controllers
+
+**Inconvénients** :
+- ❌ Dépendance externe (NuGet)
+- ❌ Moins de documentation/support
+
+---
+
+### Comparaison rapide
+
+| Critère | Minimal APIs | Controllers | Carter |
+|---------|--------------|-------------|--------|
+| **Performance** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+| **Simplicité** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **Organisation** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **Apprentissage** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **Gros projets** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+
+### Pourquoi Minimal APIs pour ce projet ?
+
+1. **Pédagogique** : Vous voyez exactement ce qui se passe, pas de "magie" cachée
+2. **Moderne** : C'est le futur de .NET (Microsoft pousse cette approche)
+3. **Performance** : Idéal pour des APIs rapides
+4. **Taille** : Notre projet a ~10 endpoints max, parfait pour Minimal APIs
+5. **Évolutif** : On peut toujours migrer vers Controllers si besoin
+
+### Exemple comparatif : Créer un jeu
+
+**Minimal API** (4 lignes) :
+```csharp
+app.MapPost("/games", (CreateGameDto dto) =>
+{
+    var game = new Game { /* ... */ };
+    return Results.Created($"/games/{game.Id}", game);
+});
+```
+
+**Controller** (15+ lignes) :
+```csharp
+[ApiController]
+[Route("api/games")]
+public class GamesController : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public ActionResult<GameDto> Create([FromBody] CreateGameDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var game = new Game { /* ... */ };
+        return Created($"/games/{game.Id}", game);
+    }
+}
+```
+
+**Résultat** : Exactement la même chose, mais Minimal API est **75% moins de code** !
 
 ---
 
@@ -71,6 +300,8 @@ app.UseHttpsRedirection();
 - `UseHttpsRedirection()` : Redirige automatiquement HTTP vers HTTPS (sécurité)
 
 **Ordre important** : Les middlewares s'exécutent dans l'ordre défini !
+
+> 📚 **Pour une explication détaillée des middlewares, voir la section [Middleware en détail](#middleware-en-détail) ci-dessous.**
 
 ### Mapper les endpoints
 

@@ -1,3 +1,5 @@
+using GameStore.Api.Endpoints;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -15,7 +17,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 
-app.MapGet("/", () => "Welcome to GameStore API!");
+app.MapGamesEndpoints();
 
 
 app.Run();

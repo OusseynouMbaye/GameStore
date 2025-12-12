@@ -1,1 +1,62 @@
-GET http://localhost:5211/
+@baseUrl = http://localhost:5211
+
+### 1. GET all games
+GET {{baseUrl}}/games
+
+### 2. GET game by ID (existing)
+GET {{baseUrl}}/games/1
+
+### 3. GET game by ID (non-existing)
+GET {{baseUrl}}/games/999
+
+### 4. POST - Create new game
+POST {{baseUrl}}/games
+Content-Type: application/json
+
+{
+  "name": "Cold of Duty: Modern Warfare",
+  "genre": "RPG",
+  "price": 79.99,
+  "releaseDate": "2024-10-10",
+  "imageUrl": "https://placehold.co/100"
+}
+
+### 5. PUT - Update existing game
+PUT {{baseUrl}}/games/6
+Content-Type: application/json
+
+{
+  "name": "Cold of Duty: Modern Warfare II",
+  "genre": "Third-person shooter",
+  "price": 54.24,
+  "releaseDate": "2024-10-10",
+  "imageUrl": "https://placehold.co/100"
+}
+
+### 6. PUT - Update non-existing game (should return 404)
+PUT {{baseUrl}}/games/999
+Content-Type: application/json
+
+{
+  "name": "Non-existing",
+  "genre": "Test",
+  "price": 10.00,
+  "releaseDate": "2024-01-01",
+  "imageUrl": "https://placehold.co/100"
+}
+
+### 7. DELETE - Delete game
+DELETE {{baseUrl}}/games/5
+
+### 8. DELETE - Delete non-existing game (still returns 204)
+DELETE {{baseUrl}}/games/999
+
+### 9. POST - Create game with validation errors (missing required fields)
+POST {{baseUrl}}/games
+Content-Type: application/json
+
+{
+  "name": "",
+  "genre": "",
+  "price": 300
+}
